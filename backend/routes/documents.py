@@ -27,3 +27,27 @@ except (FileNotFoundError, ValueError) as error:
         status_code=400,
         detail=str(error),
     ) from error
+    @router.delete("/{filename}")
+def delete_document(filename: str):
+    file_path = UPLOAD_DIR / filename
+
+    document_exists = any(
+        item["filename"] == filename
+        for item in vector_store.metadata
+    )
+
+    if not document_exists and not file_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found",
+        )
+
+    vector_store.remove_by_filename(filename)
+
+    if file_path.exists():
+        file_path.unlink()
+
+    return {
+        "message": "Document deleted successfully",
+        "filename": filename,
+    }
