@@ -1,0 +1,13 @@
+Security Policy
+
+Employees must use strong passwords for company accounts.
+
+Passwords must not be shared with other people.
+
+Employees should enable multi-factor authentication when it is available.
+
+Suspicious emails, links, or attachments should be reported to the IT support team.
+
+Employees must lock their computers when leaving their work area.
+
+Security incidents must be reported as soon as possible.
