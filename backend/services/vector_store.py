@@ -16,26 +16,43 @@ class VectorStore:
         self.index_path = Path(index_path)
         self.metadata_path = Path(metadata_path)
 
-        self.index_path.parent.mkdir(parents=True, exist_ok=True)
+        self.index_path.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
 
         self.index = faiss.IndexFlatL2(dimension)
         self.metadata = []
 
         self.load()
 
-    def add(self, embedding: list[float], metadata: dict):
-        vector = np.array([embedding], dtype="float32")
+    def add(
+        self,
+        embedding: list[float],
+        metadata: dict,
+    ):
+        vector = np.array(
+            [embedding],
+            dtype="float32",
+        )
 
         self.index.add(vector)
         self.metadata.append(metadata)
 
         self.save()
 
-    def search(self, embedding: list[float], top_k: int = 3):
+    def search(
+        self,
+        embedding: list[float],
+        top_k: int = 3,
+    ):
         if self.index.ntotal == 0:
             return []
 
-        vector = np.array([embedding], dtype="float32")
+        vector = np.array(
+            [embedding],
+            dtype="float32",
+        )
 
         distances, indices = self.index.search(
             vector,
@@ -44,7 +61,10 @@ class VectorStore:
 
         results = []
 
-        for distance, index in zip(distances[0], indices[0]):
+        for distance, index in zip(
+            distances[0],
+            indices[0],
+        ):
             results.append(
                 {
                     "distance": float(distance),
@@ -53,6 +73,60 @@ class VectorStore:
             )
 
         return results
+
+    def remove_by_filename(self, filename: str):
+        remaining = [
+            item
+            for item in self.metadata
+            if item["filename"] != filename
+        ]
+
+        if len(remaining) == len(self.metadata):
+            return
+
+        self.index = faiss.IndexFlatL2(
+            self.dimension
+        )
+
+        self.metadata = []
+
+        for item in remaining:
+            vector = np.array(
+                [item["embedding"]],
+                dtype="float32",
+            )
+
+            self.index.add(vector)
+            self.metadata.append(item)
+
+        self.save()
+
+    def clear(self):
+        self.index = faiss.IndexFlatL2(
+            self.dimension
+        )
+
+        self.metadata = []
+
+        self.save()
+
+    def rebuild(self, records: list[dict]):
+        self.index = faiss.IndexFlatL2(
+            self.dimension
+        )
+
+        self.metadata = []
+
+        for record in records:
+            vector = np.array(
+                [record["embedding"]],
+                dtype="float32",
+            )
+
+            self.index.add(vector)
+            self.metadata.append(record)
+
+        self.save()
 
     def save(self):
         faiss.write_index(
