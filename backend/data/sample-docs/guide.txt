@@ -1,0 +1,12 @@
+Employee Guide
+
+New employees must complete the onboarding process during their first week.
+
+The onboarding process includes account setup, security training, and an introduction to company policies.
+
+Employees must keep their account passwords private.
+
+Company systems should only be accessed using authorized accounts.
+
+Security incidents should be reported to the IT support team immediately.
+
