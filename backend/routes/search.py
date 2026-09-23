@@ -1,3 +1,6 @@
+import time
+from services.metrics import record_latency
+from services.query_logger import log_query
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
