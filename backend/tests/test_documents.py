@@ -47,3 +47,35 @@ def test_upload_wrong_file_type():
 
     assert response.status_code == 400
     assert "Only .txt files are supported" in response.json()["detail"]
+
+
+def test_upload_without_api_key(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        documents,
+        "UPLOAD_DIR",
+        tmp_path,
+    )
+
+    def missing_key(*args, **kwargs):
+        raise RuntimeError("OPENAI_API_KEY is not configured.")
+
+    monkeypatch.setattr(
+        documents,
+        "process_document",
+        missing_key,
+    )
+
+    response = client.post(
+        "/documents/",
+        files={
+            "file": (
+                "policy.txt",
+                b"Employees get 21 days of leave.",
+                "text/plain",
+            )
+        },
+    )
+
+    assert response.status_code == 503
+    assert "OPENAI_API_KEY" in response.json()["detail"]
+    assert not (tmp_path / "policy.txt").exists()

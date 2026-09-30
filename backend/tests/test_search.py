@@ -73,6 +73,25 @@ def test_search_with_results(monkeypatch):
     )
 
 
+def test_search_without_api_key(monkeypatch):
+    def missing_key(question):
+        raise RuntimeError("OPENAI_API_KEY is not configured.")
+
+    monkeypatch.setattr(
+        search,
+        "create_embedding",
+        missing_key,
+    )
+
+    response = client.post(
+        "/search/",
+        json={"question": "What is annual leave?"},
+    )
+
+    assert response.status_code == 503
+    assert "OPENAI_API_KEY" in response.json()["detail"]
+
+
 def test_search_no_results(monkeypatch):
     monkeypatch.setattr(
         search,
