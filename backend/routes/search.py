@@ -4,6 +4,7 @@ from fastapi import (
     APIRouter,
     HTTPException,
 )
+from openai import OpenAIError
 from pydantic import BaseModel
 
 from services.embeddings import create_embedding
@@ -12,6 +13,7 @@ from services.metrics import (
     get_metrics,
     record_latency,
 )
+from services.provider_errors import provider_error
 from services.query_logger import log_query
 from services.vector_store import vector_store
 
@@ -80,6 +82,9 @@ def search_documents(request: SearchRequest):
             status_code=503,
             detail=str(error),
         ) from error
+
+    except OpenAIError as error:
+        raise provider_error(error) from error
 
     except Exception as error:
         raise HTTPException(

@@ -7,11 +7,13 @@ from fastapi import (
     HTTPException,
     UploadFile,
 )
+from openai import OpenAIError
 
 from services.document_service import (
     process_all_documents,
     process_document,
 )
+from services.provider_errors import provider_error
 from services.vector_store import vector_store
 
 router = APIRouter(
@@ -114,6 +116,10 @@ async def upload_document(file: UploadFile = File(...)):
             status_code=503,
             detail=str(error),
         ) from error
+    except OpenAIError as error:
+        file_path.unlink(missing_ok=True)
+
+        raise provider_error(error) from error
 
     return {
         "message": "Document uploaded successfully",
@@ -138,6 +144,8 @@ def reindex_documents():
             status_code=503,
             detail=str(error),
         ) from error
+    except OpenAIError as error:
+        raise provider_error(error) from error
 
     return {
         "message": "Documents reindexed successfully",
