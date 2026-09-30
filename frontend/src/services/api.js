@@ -24,7 +24,7 @@ function friendlyMessage(status, detail) {
   }
 
   if (status === 503 || status >= 500) {
-    return UNAVAILABLE_ERROR;
+    return detail || UNAVAILABLE_ERROR;
   }
 
   return detail || GENERIC_ERROR;
