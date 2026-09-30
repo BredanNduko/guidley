@@ -65,17 +65,18 @@ Answer + Sources
 ```text
 guidely/
 ├── frontend/
-│   ├── public/
-│   └── src/
-│       ├── components/
-│       ├── pages/
-│       └── App.jsx
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── App.jsx
 │
 ├── backend/
 │   ├── main.py
 │   ├── routes/
 │   │   ├── documents.py
 │   │   └── search.py
+│   ├── services/
 │   ├── models/
 │   │   └── record.py
 │   └── data/
@@ -84,6 +85,15 @@ guidely/
 ├── requirements.txt
 ├── README.md
 └── .env
+```
+
+## Running the Tests
+
+The backend tests run from inside `backend/`:
+
+```bash
+cd backend
+python -m pytest tests -q
 ```
 
 ## Sample Dataset
@@ -133,8 +143,15 @@ OPENAI_API_KEY=your_api_key_here
 Start the FastAPI server:
 
 ```bash
-uvicorn backend.main:app --reload
+uvicorn main:app --reload
 ```
+
+Run this from inside `backend/`, because the services store their data
+(`data/index.faiss`, `data/uploads/`, `data/logs/`) relative to the current
+working directory. The API then serves on http://127.0.0.1:8000.
+
+> Do not use `python -m http.server` for the backend. A static file server
+> rejects `POST` with `501 Unsupported method`, which is not an API.
 
 ### Frontend
 
