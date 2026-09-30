@@ -3,10 +3,17 @@
 
 __pycache__/
 *.pyc
+.pytest_cache/
 
+# Runtime data. The server is run from inside backend/, so these resolve to
+# backend/data/ rather than data/.
+backend/data/uploads/*
+backend/data/index.faiss
+backend/data/metadata.json
+backend/data/embedding_cache.json
+backend/data/logs/*
 data/uploads/*
 data/index.faiss
 data/metadata.json
 data/embedding_cache.json
 data/logs/*
-
