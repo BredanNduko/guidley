@@ -7,13 +7,17 @@ from fastapi import (
 from openai import OpenAIError
 from pydantic import BaseModel
 
-from services.embeddings import create_embedding
+from services.embeddings import create_embedding_with_fallback
+from services.gemini import GeminiError
 from services.llm import generate_answer
 from services.metrics import (
     get_metrics,
     record_latency,
 )
-from services.provider_errors import provider_error
+from services.provider_errors import (
+    gemini_error,
+    provider_error,
+)
 from services.query_logger import log_query
 from services.vector_store import vector_store
 
@@ -38,7 +42,9 @@ def search_documents(request: SearchRequest):
     started_at = time.perf_counter()
 
     try:
-        question_embedding = create_embedding(request.question)
+        question_embedding = create_embedding_with_fallback(
+            request.question
+        )
 
         results = vector_store.search(
             question_embedding,
@@ -76,6 +82,9 @@ def search_documents(request: SearchRequest):
 
     except HTTPException:
         raise
+
+    except GeminiError as error:
+        raise gemini_error(error) from error
 
     except RuntimeError as error:
         raise HTTPException(

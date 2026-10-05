@@ -5,7 +5,7 @@ from services.cache import (
     save_embedding,
 )
 from services.chunker import chunk_text
-from services.embeddings import create_embedding
+from services.embeddings import create_embedding_with_fallback
 from services.parser import read_text_file
 from services.vector_store import vector_store
 
@@ -16,7 +16,7 @@ def get_embedding(text: str) -> list[float]:
     if cached is not None:
         return cached
 
-    embedding = create_embedding(text)
+    embedding = create_embedding_with_fallback(text)
 
     save_embedding(
         text,

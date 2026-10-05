@@ -19,7 +19,7 @@ def test_empty_question():
 def test_search_with_results(monkeypatch):
     monkeypatch.setattr(
         search,
-        "create_embedding",
+        "create_embedding_with_fallback",
         lambda question: [1.0, 0.0, 0.0],
     )
 
@@ -79,7 +79,7 @@ def test_search_without_api_key(monkeypatch):
 
     monkeypatch.setattr(
         search,
-        "create_embedding",
+        "create_embedding_with_fallback",
         missing_key,
     )
 
@@ -95,7 +95,7 @@ def test_search_without_api_key(monkeypatch):
 def test_search_no_results(monkeypatch):
     monkeypatch.setattr(
         search,
-        "create_embedding",
+        "create_embedding_with_fallback",
         lambda question: [1.0, 0.0, 0.0],
     )
 

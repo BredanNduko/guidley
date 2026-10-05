@@ -1,7 +1,12 @@
 import os
 
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import (
+    OpenAI,
+    OpenAIError,
+)
+
+from services import gemini
 
 load_dotenv()
 
@@ -20,8 +25,55 @@ def _build_client():
 client = _build_client()
 
 
+def provider_fallback_enabled() -> bool:
+    return os.getenv(
+        "GUIDELY_FALLBACK_LOCAL",
+        "",
+    ).strip().lower() in ("1", "true", "yes")
+
+
+def local_mode_enabled() -> bool:
+    """Embeddings provider mode. Owned by services.embeddings."""
+    from services.embeddings import local_mode_enabled as flag
+
+    return flag()
+
+
 def is_configured() -> bool:
-    return client is not None
+    return (
+        gemini.is_configured()
+        or client is not None
+        or local_answers_enabled()
+    )
+
+
+def local_answers_enabled() -> bool:
+    """Force extractive local answers.
+
+    Separate from GUIDELY_LOCAL_EMBEDDINGS, which only covers embeddings.
+    """
+    return os.getenv(
+        "GUIDELY_LOCAL_ANSWERS",
+        "",
+    ).strip().lower() in ("1", "true", "yes")
+
+
+def gemini_preferred() -> bool:
+    if local_answers_enabled():
+        return False
+
+    preference = os.getenv(
+        "GUIDELY_LLM_PROVIDER",
+        "",
+    ).strip().lower()
+
+    if preference in ("gemini", "google"):
+        return True
+
+    if preference in ("openai",):
+        return False
+
+    return gemini.is_configured()
 
 
 def generate_answer(
@@ -33,6 +85,22 @@ def generate_answer(
 
     if not chunks:
         return "I could not find relevant information in the available documents."
+
+    if local_answers_enabled():
+        from services.local_llm import generate_local_answer
+
+        return generate_local_answer(question, chunks)
+
+    if gemini_preferred():
+        try:
+            return gemini.generate_answer(question, chunks)
+        except (gemini.GeminiError, ValueError):
+            if not provider_fallback_enabled():
+                raise
+
+            from services.local_llm import generate_local_answer
+
+            return generate_local_answer(question, chunks)
 
     if client is None:
         raise RuntimeError(
@@ -64,18 +132,26 @@ Document context:
 {context}
 """
 
-    response = client.chat.completions.create(
-        model=LLM_MODEL,
-        messages=[
-            {
-                "role": "system",
-                "content": "Answer questions using the provided document context.",
-            },
-            {
-                "role": "user",
-                "content": prompt,
-            },
-        ],
-    )
+    try:
+        response = client.chat.completions.create(
+            model=LLM_MODEL,
+            messages=[
+                {
+                    "role": "system",
+                    "content": "Answer questions using the provided document context.",
+                },
+                {
+                    "role": "user",
+                    "content": prompt,
+                },
+            ],
+        )
+    except OpenAIError:
+        if not provider_fallback_enabled():
+            raise
+
+        from services.local_llm import generate_local_answer
+
+        return generate_local_answer(question, chunks)
 
     return response.choices[0].message.content

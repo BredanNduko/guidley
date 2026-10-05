@@ -7,6 +7,41 @@ from openai import (
     RateLimitError,
 )
 
+from services import gemini
+
+
+def gemini_error(error: Exception) -> HTTPException:
+    """Map a Gemini failure to a useful HTTP response."""
+    if isinstance(error, gemini.GeminiUnavailable):
+        return HTTPException(
+            status_code=503,
+            detail=(
+                "Gemini is busy right now. Please try again in a moment."
+            ),
+        )
+
+    status = getattr(error, "status", None)
+
+    if status == 429:
+        return HTTPException(
+            status_code=503,
+            detail="Gemini rate limit reached. Please try again shortly.",
+        )
+
+    if status in (401, 403):
+        return HTTPException(
+            status_code=502,
+            detail=(
+                "GEMINI_API_KEY was rejected. "
+                "Check the key in your .env file."
+            ),
+        )
+
+    return HTTPException(
+        status_code=502,
+        detail=f"Gemini returned an error ({status}).",
+    )
+
 
 def provider_error(error: Exception) -> HTTPException:
     """Map an OpenAI provider failure to a useful HTTP response.
@@ -21,9 +56,21 @@ def provider_error(error: Exception) -> HTTPException:
         )
 
     if isinstance(error, RateLimitError):
+        body = str(error.body or "")
+
+        if "insufficient_quota" in body or "credit_balance_exhausted" in body:
+            return HTTPException(
+                status_code=503,
+                detail=(
+                    "OpenAI account has no credits remaining. "
+                    "Add credits at "
+                    "https://platform.openai.com/settings/organization/billing/."
+                ),
+            )
+
         return HTTPException(
             status_code=503,
-            detail="OpenAI rejected the request: rate limit reached or no credits remaining.",
+            detail="OpenAI rate limit reached. Please wait a moment and retry.",
         )
 
     if isinstance(error, APIConnectionError):

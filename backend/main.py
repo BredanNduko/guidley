@@ -3,7 +3,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from routes.documents import router as documents_router
 from routes.search import router as search_router
-from services.embeddings import is_configured
+from services import (
+    embeddings,
+    gemini,
+    llm,
+)
 from services.vector_store import vector_store
 
 app = FastAPI(
@@ -42,9 +46,20 @@ def health():
         for item in vector_store.metadata
     }
 
+    if llm.local_answers_enabled():
+        provider = "local"
+    elif llm.gemini_preferred():
+        provider = "gemini"
+    elif llm.client is not None:
+        provider = "openai"
+    else:
+        provider = "none"
+
     return {
         "status": "healthy",
-        "openai_configured": is_configured(),
+        "openai_configured": embeddings.is_configured(),
+        "ai_configured": llm.is_configured(),
+        "ai_provider": provider,
         "documents": len(filenames),
         "chunks": len(vector_store.metadata),
     }

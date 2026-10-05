@@ -134,11 +134,26 @@ Install the dependencies:
 pip install -r requirements.txt
 ```
 
-Create a `.env` file and add the required API credentials:
+Create a `.env` file with your provider credentials:
+
+```bash
+Copy-Item .env.example .env
+```
 
 ```env
-OPENAI_API_KEY=your_api_key_here
+GEMINI_API_KEY=your_gemini_api_key_here
+GUIDELY_LOCAL_EMBEDDINGS=1
 ```
+
+The backend supports two answer providers. Gemini is used when
+`GEMINI_API_KEY` is set, otherwise OpenAI is used if `OPENAI_API_KEY` is set.
+Set `GUIDELY_LLM_PROVIDER` to `gemini`, `openai` or `local` to force one.
+
+Gemini has no OpenAI-compatible embeddings endpoint, so embeddings fall back
+to local hashed vectors when `GUIDELY_LOCAL_EMBEDDINGS=1`. Those vectors are
+deterministic and good enough for retrieval and demos, but a real embedding
+model gives better semantic matching. If `GUIDELY_FALLBACK_LOCAL=1`, provider
+failures degrade to extractive local answers instead of returning an error.
 
 Start the FastAPI server:
 

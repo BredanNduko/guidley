@@ -14,7 +14,25 @@ class FakeResponse:
     headers = {}
 
 
-def test_rate_limit_error_maps_to_503():
+def test_insufficient_quota_is_reported_as_billing():
+    error = RateLimitError(
+        "rate limited",
+        response=FakeResponse(),
+        body={
+            "error": {
+                "code": "credit_balance_exhausted",
+                "message": "You have no credits remaining.",
+            }
+        },
+    )
+
+    result = provider_error(error)
+
+    assert result.status_code == 503
+    assert "no credits" in result.detail
+
+
+def test_plain_rate_limit_is_reported_as_rate_limit():
     error = RateLimitError(
         "rate limited",
         response=FakeResponse(),
@@ -24,7 +42,7 @@ def test_rate_limit_error_maps_to_503():
     result = provider_error(error)
 
     assert result.status_code == 503
-    assert "credits" in result.detail
+    assert "rate limit" in result.detail.lower()
 
 
 def test_authentication_error_maps_to_502():
